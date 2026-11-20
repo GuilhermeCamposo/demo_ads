@@ -1,6 +1,7 @@
 - name: Install Advanced Developer Suite
   hosts: localhost
   vars:
+    mode: install
     verify_tls: false
     insecure_skip_tls_verify: true
     tpa_cli_secret: cli_secret

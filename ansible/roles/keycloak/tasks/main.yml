@@ -1,5 +1,11 @@
 - name: Keycloak Installation
   ansible.builtin.include_tasks: installation.yml
+  when: mode == "install"
 
 - name: Keycloak configuration
   ansible.builtin.include_tasks: configuration.yml
+  when: mode == "install"
+
+- name: Keycloak uninstallation
+  ansible.builtin.include_tasks: uninstall.yml
+  when: mode == "uninstall"

@@ -1,0 +1,41 @@
+- name: Delete RHDH Instance
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: absent
+    namespace: '{{ rhdh_project }}'
+    resource_definition: "{{ lookup('template', 'backstage.yml.j2') }}"
+
+- name: Delete Namespace {{ rhdh_project }}
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    api_version: v1
+    kind: Namespace
+    name: '{{ rhdh_project }}'
+    state: absent
+
+- name: Delete Developer Hub Subscription
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: absent
+    kind: Subscription
+    api_version: operators.coreos.com/v1alpha1
+    definition:
+      metadata:
+        name: rhdh
+        namespace: rhdh-operator 
+
+- name: Delete Namespace rhdh-operator
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    api_version: v1
+    kind: Namespace
+    name: rhdh-operator
+    state: absent

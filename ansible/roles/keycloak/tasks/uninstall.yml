@@ -1,0 +1,44 @@
+- name: Delete Keycloak Realms
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: absent
+    namespace: '{{ keycloak_project }}'
+    resource_definition: "{{ lookup('template', item) }}"
+  loop:
+    - rhdh-realm.yml.j2
+    - tas-realm.yml.j2
+    - tpa-realm.yml.j2
+
+- name: Delete Keycloak instance
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: absent
+    namespace: '{{ keycloak_project }}'
+    resource_definition: "{{ lookup('template', 'keycloak.yml.j2') }}"
+
+- name: Delete SSO Subscription
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: absent
+    kind: Subscription
+    api_version: operators.coreos.com/v1alpha1
+    definition:
+      metadata:
+        name: rhbk-operator
+        namespace: '{{ keycloak_project }}'
+
+- name: Delete Namespace {{ keycloak_project }}
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    api_version: v1
+    kind: Namespace
+    name: '{{ keycloak_project }}'
+    state: absent

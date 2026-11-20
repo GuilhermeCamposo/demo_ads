@@ -1,5 +1,11 @@
 - name: Install Developer Hub
   ansible.builtin.include_tasks: installation.yml
+  when: mode == "install"
 
 - name: Configure Developer Hub
   ansible.builtin.include_tasks: configuration.yml
+  when: mode == "install"
+
+- name: Uninstall Developer Hub
+  ansible.builtin.include_tasks: uninstall.yml
+  when: mode == "uninstall"

@@ -46,12 +46,14 @@ spec:
     bruteForceProtected: false
     permanentLockout: false
     maxTemporaryLockouts: 0
+    bruteForceStrategy: MULTIPLE
     maxFailureWaitSeconds: 900
     minimumQuickLoginWaitSeconds: 60
     waitIncrementSeconds: 60
     quickLoginCheckMilliSeconds: 1000
     maxDeltaTimeSeconds: 43200
     failureFactor: 30
+    maxSecondaryAuthFailures: 0
     roles:
       realm:
         - id: e9a11d62-9e4e-4d7a-8ce4-564009728bb4
@@ -67,21 +69,21 @@ spec:
                 - view-profile
                 - manage-account
           clientRole: false
-          containerId: b593d6e7-8e02-4e70-b2ab-3518e7adcfef
+          containerId: 2f51f586-f286-4c2b-9a5a-b65b30b9da37
           attributes: {}
         - id: 4945d31f-af99-4f21-bec4-da21dc17a565
           name: offline_access
           description: ${role_offline-access}
           composite: false
           clientRole: false
-          containerId: b593d6e7-8e02-4e70-b2ab-3518e7adcfef
+          containerId: 2f51f586-f286-4c2b-9a5a-b65b30b9da37
           attributes: {}
         - id: 7e00c41c-ea90-441e-9b00-8d7e93783d80
           name: uma_authorization
           description: ${role_uma_authorization}
           composite: false
           clientRole: false
-          containerId: b593d6e7-8e02-4e70-b2ab-3518e7adcfef
+          containerId: 2f51f586-f286-4c2b-9a5a-b65b30b9da37
           attributes: {}
       client:
         realm-management:
@@ -146,16 +148,16 @@ spec:
                   - view-events
                   - manage-events
                   - impersonation
-                  - view-authorization
                   - query-users
+                  - view-authorization
                   - view-identity-providers
                   - query-groups
-                  - view-clients
                   - manage-clients
+                  - view-clients
                   - manage-authorization
                   - view-realm
-                  - view-users
                   - manage-identity-providers
+                  - view-users
                   - create-client
                   - query-realms
                   - manage-users
@@ -354,7 +356,7 @@ spec:
       description: ${role_default-roles}
       composite: true
       clientRole: false
-      containerId: b593d6e7-8e02-4e70-b2ab-3518e7adcfef
+      containerId: 2f51f586-f286-4c2b-9a5a-b65b30b9da37
     requiredCredentials:
       - password
     otpPolicyType: totp
@@ -494,6 +496,7 @@ spec:
         frontchannelLogout: false
         protocol: openid-connect
         attributes:
+          realm_client: "false"
           post.logout.redirect.uris: +
         authenticationFlowBindingOverrides: {}
         fullScopeAllowed: false
@@ -503,6 +506,7 @@ spec:
           - acr
           - roles
           - profile
+          - basic
           - email
         optionalClientScopes:
           - address
@@ -532,6 +536,7 @@ spec:
         frontchannelLogout: false
         protocol: openid-connect
         attributes:
+          realm_client: "false"
           post.logout.redirect.uris: +
           pkce.code.challenge.method: S256
         authenticationFlowBindingOverrides: {}
@@ -549,6 +554,7 @@ spec:
           - acr
           - roles
           - profile
+          - basic
           - email
         optionalClientScopes:
           - address
@@ -574,15 +580,20 @@ spec:
         publicClient: true
         frontchannelLogout: false
         protocol: openid-connect
-        attributes: {}
+        attributes:
+          realm_client: "false"
+          client.use.lightweight.access.token.enabled: "true"
+          post.logout.redirect.uris: +
         authenticationFlowBindingOverrides: {}
-        fullScopeAllowed: false
+        fullScopeAllowed: true
         nodeReRegistrationTimeout: 0
         defaultClientScopes:
           - web-origins
           - acr
+          - kc-admin-api
           - roles
           - profile
+          - basic
           - email
         optionalClientScopes:
           - address
@@ -608,7 +619,9 @@ spec:
         publicClient: false
         frontchannelLogout: false
         protocol: openid-connect
-        attributes: {}
+        attributes:
+          realm_client: "true"
+          post.logout.redirect.uris: +
         authenticationFlowBindingOverrides: {}
         fullScopeAllowed: false
         nodeReRegistrationTimeout: 0
@@ -642,7 +655,9 @@ spec:
         publicClient: false
         frontchannelLogout: false
         protocol: openid-connect
-        attributes: {}
+        attributes:
+          realm_client: "true"
+          post.logout.redirect.uris: +
         authenticationFlowBindingOverrides: {}
         fullScopeAllowed: false
         nodeReRegistrationTimeout: 0
@@ -684,9 +699,11 @@ spec:
         frontchannelLogout: true
         protocol: openid-connect
         attributes:
+          realm_client: "false"
           oidc.ciba.grant.enabled: "false"
           client.secret.creation.time: "1725456776"
           backchannel.logout.session.required: "true"
+          post.logout.redirect.uris: +
           display.on.consent.screen: "false"
           oauth2.device.authorization.grant.enabled: "false"
           backchannel.logout.revoke.offline.tokens: "false"
@@ -702,6 +719,7 @@ spec:
             config:
               user.session.note: client_id
               introspection.token.claim: "true"
+              userinfo.token.claim: "true"
               id.token.claim: "true"
               access.token.claim: "true"
               claim.name: client_id
@@ -714,6 +732,7 @@ spec:
             config:
               user.session.note: clientHost
               introspection.token.claim: "true"
+              userinfo.token.claim: "true"
               id.token.claim: "true"
               access.token.claim: "true"
               claim.name: clientHost
@@ -726,6 +745,7 @@ spec:
             config:
               user.session.note: clientAddress
               introspection.token.claim: "true"
+              userinfo.token.claim: "true"
               id.token.claim: "true"
               access.token.claim: "true"
               claim.name: clientAddress
@@ -733,14 +753,23 @@ spec:
         defaultClientScopes:
           - web-origins
           - acr
+          - kc-admin-api
           - roles
           - profile
+          - basic
           - email
         optionalClientScopes:
           - address
           - phone
           - offline_access
           - microprofile-jwt
+        authorizationSettings:
+          allowRemoteResourceManagement: true
+          policyEnforcementMode: ENFORCING
+          resources: []
+          policies: []
+          scopes: []
+          decisionStrategy: UNANIMOUS
       - id: e3e9b647-e9c1-40d0-a144-54d3c1bda50b
         clientId: security-admin-console
         name: ${client_security-admin-console}
@@ -765,10 +794,12 @@ spec:
         frontchannelLogout: false
         protocol: openid-connect
         attributes:
+          realm_client: "false"
+          client.use.lightweight.access.token.enabled: "true"
           post.logout.redirect.uris: +
           pkce.code.challenge.method: S256
         authenticationFlowBindingOverrides: {}
-        fullScopeAllowed: false
+        fullScopeAllowed: true
         nodeReRegistrationTimeout: 0
         protocolMappers:
           - id: 7d39256d-3438-4ced-91d8-12baf478a1c8
@@ -787,8 +818,10 @@ spec:
         defaultClientScopes:
           - web-origins
           - acr
+          - kc-admin-api
           - roles
           - profile
+          - basic
           - email
         optionalClientScopes:
           - address
@@ -796,14 +829,167 @@ spec:
           - offline_access
           - microprofile-jwt
     clientScopes:
+      - id: 1dcee2c9-9c0c-4502-8f3c-626803419e44
+        name: role_list
+        description: SAML role list
+        protocol: saml
+        attributes:
+          consent.screen.text: ${samlRoleListScopeConsentText}
+          display.on.consent.screen: "true"
+        protocolMappers:
+          - id: fe03e0e9-21de-403f-9eb7-d5ff75aee55d
+            name: role list
+            protocol: saml
+            protocolMapper: saml-role-list-mapper
+            consentRequired: false
+            config:
+              single: "false"
+              attribute.nameformat: Basic
+              attribute.name: Role
+      - id: 7ca1271c-1007-4570-8d9b-480b4c8dd18c
+        name: roles
+        description: OpenID Connect scope for add user roles to the access token
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "false"
+          consent.screen.text: ${rolesScopeConsentText}
+          display.on.consent.screen: "true"
+        protocolMappers:
+          - id: 5a896a84-2e03-4cf3-9477-70d7ec160bbc
+            name: audience resolve
+            protocol: openid-connect
+            protocolMapper: oidc-audience-resolve-mapper
+            consentRequired: false
+            config:
+              access.token.claim: "true"
+              introspection.token.claim: "true"
+          - id: 057b6288-4e69-40bd-9661-2717c7384994
+            name: realm roles
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-realm-role-mapper
+            consentRequired: false
+            config:
+              user.attribute: foo
+              introspection.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: realm_access.roles
+              jsonType.label: String
+              multivalued: "true"
+          - id: 8a3d1ebb-c7e7-4103-ba56-6faab7f9a57b
+            name: client roles
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-client-role-mapper
+            consentRequired: false
+            config:
+              user.attribute: foo
+              introspection.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: resource_access.${client_id}.roles
+              jsonType.label: String
+              multivalued: "true"
+      - id: d4ff0c1a-efe6-486a-92d2-81e9d218b2f5
+        name: microprofile-jwt
+        description: Microprofile - JWT built-in scope
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          display.on.consent.screen: "false"
+        protocolMappers:
+          - id: 6f154415-7405-4c7c-b46f-16eac0f7246d
+            name: upn
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-attribute-mapper
+            consentRequired: false
+            config:
+              introspection.token.claim: "true"
+              userinfo.token.claim: "true"
+              user.attribute: username
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: upn
+              jsonType.label: String
+          - id: 7208e472-7982-4993-9c8b-eaeee906a021
+            name: groups
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-realm-role-mapper
+            consentRequired: false
+            config:
+              introspection.token.claim: "true"
+              multivalued: "true"
+              userinfo.token.claim: "true"
+              user.attribute: foo
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: groups
+              jsonType.label: String
+      - id: 3dd9170a-6c77-4d25-9b94-853609bc999d
+        name: address
+        description: "OpenID Connect built-in scope: address"
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          consent.screen.text: ${addressScopeConsentText}
+          display.on.consent.screen: "true"
+        protocolMappers:
+          - id: 8464959f-9a74-493a-afce-23b54b77a547
+            name: address
+            protocol: openid-connect
+            protocolMapper: oidc-address-mapper
+            consentRequired: false
+            config:
+              user.attribute.formatted: formatted
+              user.attribute.country: country
+              introspection.token.claim: "true"
+              user.attribute.postal_code: postal_code
+              userinfo.token.claim: "true"
+              user.attribute.street: street
+              id.token.claim: "true"
+              user.attribute.region: region
+              access.token.claim: "true"
+              user.attribute.locality: locality
+      - id: 58eb76a9-c160-4f5e-ae02-56a08a092464
+        name: email
+        description: "OpenID Connect built-in scope: email"
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          consent.screen.text: ${emailScopeConsentText}
+          display.on.consent.screen: "true"
+        protocolMappers:
+          - id: b4116a33-fecc-41e7-8abc-9dc699c779e7
+            name: email
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-attribute-mapper
+            consentRequired: false
+            config:
+              introspection.token.claim: "true"
+              userinfo.token.claim: "true"
+              user.attribute: email
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: email
+              jsonType.label: String
+          - id: a543656f-f148-45a0-a63c-ccf4c37c6f02
+            name: email verified
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              introspection.token.claim: "true"
+              userinfo.token.claim: "true"
+              user.attribute: emailVerified
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: email_verified
+              jsonType.label: boolean
       - id: cd7459ee-1ee8-46c9-941b-76f72814a05e
         name: phone
         description: "OpenID Connect built-in scope: phone"
         protocol: openid-connect
         attributes:
           include.in.token.scope: "true"
-          display.on.consent.screen: "true"
           consent.screen.text: ${phoneScopeConsentText}
+          display.on.consent.screen: "true"
         protocolMappers:
           - id: 8484738c-c34e-4fe2-9cc4-0b5c69eb534c
             name: phone number
@@ -831,23 +1017,53 @@ spec:
               access.token.claim: "true"
               claim.name: phone_number_verified
               jsonType.label: boolean
-      - id: 1dcee2c9-9c0c-4502-8f3c-626803419e44
-        name: role_list
-        description: SAML role list
-        protocol: saml
+      - id: 2147e2a7-9381-47f4-a71f-80a0ce56b888
+        name: basic
+        description: OpenID Connect scope for add all basic claims to the token
+        protocol: openid-connect
         attributes:
-          consent.screen.text: ${samlRoleListScopeConsentText}
-          display.on.consent.screen: "true"
+          include.in.token.scope: "false"
+          display.on.consent.screen: "false"
         protocolMappers:
-          - id: fe03e0e9-21de-403f-9eb7-d5ff75aee55d
-            name: role list
-            protocol: saml
-            protocolMapper: saml-role-list-mapper
+          - id: 566f70fa-18a4-4ec4-ac71-7d47f68f642a
+            name: sub
+            protocol: openid-connect
+            protocolMapper: oidc-sub-mapper
             consentRequired: false
             config:
-              single: "false"
-              attribute.nameformat: Basic
-              attribute.name: Role
+              introspection.token.claim: "true"
+              access.token.claim: "true"
+          - id: 9bde6ad9-ecbb-455b-a57e-54386fe81ecb
+            name: auth_time
+            protocol: openid-connect
+            protocolMapper: oidc-usersessionmodel-note-mapper
+            consentRequired: false
+            config:
+              user.session.note: AUTH_TIME
+              id.token.claim: "true"
+              introspection.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: auth_time
+              jsonType.label: long
+      - id: 178a0655-91a4-4587-8730-904c204d16f6
+        name: kc-admin-api
+        description: Grants access to the Keycloak Admin REST API by adding its required
+          audience to the token
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          consent.screen.text: ""
+          display.on.consent.screen: "false"
+        protocolMappers:
+          - id: 03ab94af-6635-4c91-9b50-0f1f8df7a3b8
+            name: admin-api-audience
+            protocol: openid-connect
+            protocolMapper: oidc-admin-api-audience-mapper
+            consentRequired: false
+            config:
+              lightweight.claim: "true"
+              introspection.token.claim: "true"
+              access.token.claim: "true"
       - id: 3db200f3-4441-4d36-ab31-93f0837acca8
         name: acr
         description: OpenID Connect scope for add acr (authentication context class
@@ -864,57 +1080,17 @@ spec:
             consentRequired: false
             config:
               id.token.claim: "true"
-              introspection.token.claim: "true"
               access.token.claim: "true"
-      - id: 7ca1271c-1007-4570-8d9b-480b4c8dd18c
-        name: roles
-        description: OpenID Connect scope for add user roles to the access token
-        protocol: openid-connect
-        attributes:
-          include.in.token.scope: "false"
-          display.on.consent.screen: "true"
-          consent.screen.text: ${rolesScopeConsentText}
-        protocolMappers:
-          - id: 5a896a84-2e03-4cf3-9477-70d7ec160bbc
-            name: audience resolve
-            protocol: openid-connect
-            protocolMapper: oidc-audience-resolve-mapper
-            consentRequired: false
-            config:
               introspection.token.claim: "true"
-              access.token.claim: "true"
-          - id: 057b6288-4e69-40bd-9661-2717c7384994
-            name: realm roles
-            protocol: openid-connect
-            protocolMapper: oidc-usermodel-realm-role-mapper
-            consentRequired: false
-            config:
-              introspection.token.claim: "true"
-              multivalued: "true"
-              user.attribute: foo
-              access.token.claim: "true"
-              claim.name: realm_access.roles
-              jsonType.label: String
-          - id: 8a3d1ebb-c7e7-4103-ba56-6faab7f9a57b
-            name: client roles
-            protocol: openid-connect
-            protocolMapper: oidc-usermodel-client-role-mapper
-            consentRequired: false
-            config:
-              introspection.token.claim: "true"
-              multivalued: "true"
-              user.attribute: foo
-              access.token.claim: "true"
-              claim.name: resource_access.${client_id}.roles
-              jsonType.label: String
+              userinfo.token.claim: "true"
       - id: cc99eae7-22c1-4ab8-85f8-efed05552e87
         name: profile
         description: "OpenID Connect built-in scope: profile"
         protocol: openid-connect
         attributes:
           include.in.token.scope: "true"
-          display.on.consent.screen: "true"
           consent.screen.text: ${profileScopeConsentText}
+          display.on.consent.screen: "true"
         protocolMappers:
           - id: a394ea97-e626-45c3-b673-f634392555f1
             name: gender
@@ -975,8 +1151,8 @@ spec:
             consentRequired: false
             config:
               id.token.claim: "true"
-              introspection.token.claim: "true"
               access.token.claim: "true"
+              introspection.token.claim: "true"
               userinfo.token.claim: "true"
           - id: 5e071355-107d-423d-9823-ba72a3359f41
             name: zoneinfo
@@ -1095,73 +1271,58 @@ spec:
               access.token.claim: "true"
               claim.name: preferred_username
               jsonType.label: String
-      - id: d4ff0c1a-efe6-486a-92d2-81e9d218b2f5
-        name: microprofile-jwt
-        description: Microprofile - JWT built-in scope
+      - id: 619b1b28-f47e-4c7d-876e-d36ee6969371
+        name: service_account
+        description: Specific scope for a client enabled for service accounts
         protocol: openid-connect
         attributes:
-          include.in.token.scope: "true"
+          include.in.token.scope: "false"
           display.on.consent.screen: "false"
         protocolMappers:
-          - id: 6f154415-7405-4c7c-b46f-16eac0f7246d
-            name: upn
+          - id: d22ad50f-37ae-43d3-a29d-97905dd71cc0
+            name: Client IP Address
             protocol: openid-connect
-            protocolMapper: oidc-usermodel-attribute-mapper
+            protocolMapper: oidc-usersessionmodel-note-mapper
             consentRequired: false
             config:
-              introspection.token.claim: "true"
-              userinfo.token.claim: "true"
-              user.attribute: username
+              user.session.note: clientAddress
               id.token.claim: "true"
+              introspection.token.claim: "true"
               access.token.claim: "true"
-              claim.name: upn
+              claim.name: clientAddress
               jsonType.label: String
-          - id: 7208e472-7982-4993-9c8b-eaeee906a021
-            name: groups
+          - id: be958aef-f5cd-4d00-866c-40f9eb6607e1
+            name: Client ID
             protocol: openid-connect
-            protocolMapper: oidc-usermodel-realm-role-mapper
+            protocolMapper: oidc-usersessionmodel-note-mapper
             consentRequired: false
             config:
-              introspection.token.claim: "true"
-              multivalued: "true"
-              user.attribute: foo
+              user.session.note: client_id
               id.token.claim: "true"
+              introspection.token.claim: "true"
               access.token.claim: "true"
-              claim.name: groups
+              claim.name: client_id
               jsonType.label: String
-      - id: 3dd9170a-6c77-4d25-9b94-853609bc999d
-        name: address
-        description: "OpenID Connect built-in scope: address"
-        protocol: openid-connect
-        attributes:
-          include.in.token.scope: "true"
-          display.on.consent.screen: "true"
-          consent.screen.text: ${addressScopeConsentText}
-        protocolMappers:
-          - id: 8464959f-9a74-493a-afce-23b54b77a547
-            name: address
+          - id: 8581b1bf-2b77-4587-8f60-c8b762cf3075
+            name: Client Host
             protocol: openid-connect
-            protocolMapper: oidc-address-mapper
+            protocolMapper: oidc-usersessionmodel-note-mapper
             consentRequired: false
             config:
-              user.attribute.formatted: formatted
-              user.attribute.country: country
-              introspection.token.claim: "true"
-              user.attribute.postal_code: postal_code
-              userinfo.token.claim: "true"
-              user.attribute.street: street
+              user.session.note: clientHost
               id.token.claim: "true"
-              user.attribute.region: region
+              introspection.token.claim: "true"
               access.token.claim: "true"
-              user.attribute.locality: locality
+              claim.name: clientHost
+              jsonType.label: String
       - id: b929f52a-8958-4c1e-811c-035b833f4eb1
         name: web-origins
         description: OpenID Connect scope for add allowed web origins to the access token
         protocol: openid-connect
         attributes:
           include.in.token.scope: "false"
-          display.on.consent.screen: "false"
           consent.screen.text: ""
+          display.on.consent.screen: "false"
         protocolMappers:
           - id: 25ef8a59-ea2d-4bc3-92cd-fc5b80f24ed9
             name: allowed web origins
@@ -1169,8 +1330,8 @@ spec:
             protocolMapper: oidc-allowed-origins-mapper
             consentRequired: false
             config:
-              introspection.token.claim: "true"
               access.token.claim: "true"
+              introspection.token.claim: "true"
       - id: b1d1c822-5adb-4ced-83c7-ac70afc54eff
         name: offline_access
         description: "OpenID Connect built-in scope: offline_access"
@@ -1178,41 +1339,6 @@ spec:
         attributes:
           consent.screen.text: ${offlineAccessScopeConsentText}
           display.on.consent.screen: "true"
-      - id: 58eb76a9-c160-4f5e-ae02-56a08a092464
-        name: email
-        description: "OpenID Connect built-in scope: email"
-        protocol: openid-connect
-        attributes:
-          include.in.token.scope: "true"
-          display.on.consent.screen: "true"
-          consent.screen.text: ${emailScopeConsentText}
-        protocolMappers:
-          - id: b4116a33-fecc-41e7-8abc-9dc699c779e7
-            name: email
-            protocol: openid-connect
-            protocolMapper: oidc-usermodel-attribute-mapper
-            consentRequired: false
-            config:
-              introspection.token.claim: "true"
-              userinfo.token.claim: "true"
-              user.attribute: email
-              id.token.claim: "true"
-              access.token.claim: "true"
-              claim.name: email
-              jsonType.label: String
-          - id: a543656f-f148-45a0-a63c-ccf4c37c6f02
-            name: email verified
-            protocol: openid-connect
-            protocolMapper: oidc-usermodel-property-mapper
-            consentRequired: false
-            config:
-              introspection.token.claim: "true"
-              userinfo.token.claim: "true"
-              user.attribute: emailVerified
-              id.token.claim: "true"
-              access.token.claim: "true"
-              claim.name: email_verified
-              jsonType.label: boolean
     defaultDefaultClientScopes:
       - role_list
       - profile
@@ -1220,6 +1346,7 @@ spec:
       - roles
       - web-origins
       - acr
+      - basic
     defaultOptionalClientScopes:
       - offline_access
       - address
@@ -1253,13 +1380,13 @@ spec:
           config:
             allowed-protocol-mapper-types:
               - saml-role-list-mapper
+              - oidc-full-name-mapper
               - saml-user-property-mapper
               - oidc-sha256-pairwise-sub-mapper
-              - oidc-full-name-mapper
-              - oidc-usermodel-attribute-mapper
               - oidc-usermodel-property-mapper
-              - saml-user-attribute-mapper
               - oidc-address-mapper
+              - oidc-usermodel-attribute-mapper
+              - saml-user-attribute-mapper
         - id: 47de825d-f8be-4ac8-ba3d-f39d7a57ac87
           name: Allowed Client Scopes
           providerId: allowed-client-templates
@@ -1268,6 +1395,12 @@ spec:
           config:
             allow-default-scopes:
               - "true"
+        - id: df8c057f-1940-473a-b8c3-b09c4dc4244e
+          name: Full Scope Disabled
+          providerId: scope
+          subType: authenticated
+          subComponents: {}
+          config: {}
         - id: 95ea7bf2-41d6-4cdb-a678-8f3ddc8678d2
           name: Allowed Client Scopes
           providerId: allowed-client-templates
@@ -1292,6 +1425,12 @@ spec:
               - "true"
             client-uris-must-match:
               - "true"
+        - id: 676d9ef8-19d7-42f6-8969-fdaf3c0feb37
+          name: Default Roles Disabled
+          providerId: default-roles
+          subType: anonymous
+          subComponents: {}
+          config: {}
         - id: 4f3cb772-0ccf-4449-8d2c-d38a617ee60e
           name: Max Clients Limit
           providerId: max-clients
@@ -1306,6 +1445,12 @@ spec:
           subType: anonymous
           subComponents: {}
           config: {}
+        - id: aee7f86b-368b-4ee1-a984-df113e879cdd
+          name: Default Roles Disabled
+          providerId: default-roles
+          subType: authenticated
+          subComponents: {}
+          config: {}
         - id: 6726b67f-f74d-4816-a1e7-925bbe7bc7ff
           name: Allowed Protocol Mapper Types
           providerId: allowed-protocol-mappers
@@ -1313,14 +1458,14 @@ spec:
           subComponents: {}
           config:
             allowed-protocol-mapper-types:
-              - oidc-full-name-mapper
               - oidc-sha256-pairwise-sub-mapper
-              - oidc-usermodel-property-mapper
-              - saml-user-property-mapper
-              - saml-user-attribute-mapper
-              - oidc-usermodel-attribute-mapper
-              - saml-role-list-mapper
               - oidc-address-mapper
+              - saml-role-list-mapper
+              - oidc-full-name-mapper
+              - saml-user-property-mapper
+              - oidc-usermodel-attribute-mapper
+              - saml-user-attribute-mapper
+              - oidc-usermodel-property-mapper
       org.keycloak.keys.KeyProvider:
         - id: e70f4038-3c76-47f3-99a7-b854fca1ae38
           name: rsa-enc-generated
@@ -1355,7 +1500,6 @@ spec:
             priority:
               - "100"
     internationalizationEnabled: false
-    supportedLocales: []
     authenticationFlows:
       - id: 6a315001-19f2-4b3e-9add-24975eaf061a
         alias: Account verification options
@@ -1392,6 +1536,25 @@ spec:
           - authenticator: auth-otp-form
             authenticatorFlow: false
             requirement: REQUIRED
+            priority: 20
+            autheticatorFlow: false
+            userSetupAllowed: false
+      - id: 8db72bc4-952b-463f-9bd0-f15011f76b89
+        alias: Browser - Conditional Organization
+        description: Flow to determine if the organization identity-first login is to be used
+        providerId: basic-flow
+        topLevel: false
+        builtIn: true
+        authenticationExecutions:
+          - authenticator: conditional-user-configured
+            authenticatorFlow: false
+            requirement: REQUIRED
+            priority: 10
+            autheticatorFlow: false
+            userSetupAllowed: false
+          - authenticator: organization
+            authenticatorFlow: false
+            requirement: ALTERNATIVE
             priority: 20
             autheticatorFlow: false
             userSetupAllowed: false
@@ -1452,6 +1615,18 @@ spec:
             priority: 20
             autheticatorFlow: true
             flowAlias: Account verification options
+            userSetupAllowed: false
+      - id: 266f3f4f-cdad-4cd3-8a71-235230676721
+        alias: Organization
+        providerId: basic-flow
+        topLevel: false
+        builtIn: true
+        authenticationExecutions:
+          - authenticatorFlow: true
+            requirement: CONDITIONAL
+            priority: 10
+            autheticatorFlow: true
+            flowAlias: Browser - Conditional Organization
             userSetupAllowed: false
       - id: 5741e9ed-dca4-41cc-9e8e-dfef9ee5857b
         alias: Reset - Conditional OTP
@@ -1536,6 +1711,12 @@ spec:
             requirement: ALTERNATIVE
             priority: 25
             autheticatorFlow: false
+            userSetupAllowed: false
+          - authenticatorFlow: true
+            requirement: ALTERNATIVE
+            priority: 26
+            autheticatorFlow: true
+            flowAlias: Organization
             userSetupAllowed: false
           - authenticatorFlow: true
             requirement: ALTERNATIVE
@@ -1821,6 +2002,13 @@ spec:
         defaultAction: false
         priority: 100
         config: {}
+      - alias: idp_link
+        name: Linking Identity Provider
+        providerId: idp_link
+        enabled: true
+        defaultAction: false
+        priority: 120
+        config: {}
       - alias: update_user_locale
         name: Update User Locale
         providerId: update_user_locale
@@ -1840,12 +2028,20 @@ spec:
       cibaExpiresIn: "120"
       cibaAuthRequestedUserHint: login_hint
       oauth2DeviceCodeLifespan: "600"
+      clientOfflineSessionMaxLifespan: "0"
       oauth2DevicePollingInterval: "5"
+      clientSessionIdleTimeout: "0"
       parRequestUriLifespan: "60"
+      clientSessionMaxLifespan: "0"
+      clientOfflineSessionIdleTimeout: "0"
       cibaInterval: "5"
       realmReusableOtpCode: "false"
-    keycloakVersion: 24.0.6.redhat-00001
+    keycloakVersion: 26.6.9.redhat-00002
     userManagedAccessAllowed: false
+    organizationsEnabled: false
+    verifiableCredentialsEnabled: false
+    adminPermissionsEnabled: false
+    scimApiEnabled: false
     clientProfiles:
       profiles: []
     clientPolicies:

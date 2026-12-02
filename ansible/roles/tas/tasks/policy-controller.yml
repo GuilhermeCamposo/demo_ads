@@ -1,0 +1,37 @@
+- name: Evaluate Policy Controller Subscription
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: present
+    kind: Subscription
+    api_version: operators.coreos.com/v1alpha1
+    definition:
+      metadata:
+        name: policy-controller-operator
+        namespace: openshift-operators
+      spec:
+        channel: '{{ tas_policy_controller_channel }}'
+        installPlanApproval: Automatic
+        name: policy-controller-operator
+        source: redhat-operators
+        sourceNamespace: openshift-marketplace
+
+- name: Evaluate Namespace pollicy-controller-operator
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    api_version: v1
+    kind: Namespace
+    name: policy-controller-operator
+    state: present
+
+- name: Evaluate PolicyController instance
+  kubernetes.core.k8s:
+    api_key: '{{ token }}'
+    host: '{{ server }}'
+    validate_certs: false
+    state: present
+    namespace: policy-controller-operator
+    resource_definition: "{{ lookup('file', 'policy-controller.yml') }}"    

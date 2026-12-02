@@ -45,8 +45,133 @@ podman push ttl.sh/rhtas/test-image:1h
 cosign sign -y ttl.sh/rhtas/test-image:1h
 ----
 
+For real registry integration, like Quay.io. Use:
+
+----
+cosign sign -y \
+  --new-bundle-format=false \
+  --use-signing-config=false \
+  --registry-referrers-mode=legacy \
+  --oidc-client-id trusted-artifact-signer \
+  $TEST_IMAGE
+
+----
+
+
 * You can also verify the image signature
 
 ----
 cosign verify --certificate-identity=admin@demo.com ttl.sh/rhtas/test-image:1h
+----
+
+== Configure Policy Controller
+
+=== Create Trust Root
+
+export TUF_URL="$(oc -n trusted-artifact-signer get tuf -o jsonpath='{.items[0].status.url}')"
+export BASE64_TUF_ROOT="$(curl -fsSL "$TUF_URL/root.json" | base64 -w0)"
+export FULCIO_URL="$(oc -n trusted-artifact-signer get fulcio -o jsonpath='{.items[0].status.url}')"
+export CTLOG_URL="http://ctlog.trusted-artifact-signer.svc.cluster.local"
+export REKOR_URL="$(oc -n trusted-artifact-signer get rekor -o jsonpath='{.items[0].status.url}')"
+export TSA_URL="$(oc -n trusted-artifact-signer get timestampAuthorities -o jsonpath='{.items[0].status.url}')"
+
+----
+
+oc project policy-controller-operator
+
+cat <<EOF | oc apply -f -
+apiVersion: policy.sigstore.dev/v1alpha1
+kind: TrustRoot
+metadata:
+  name: trust-root
+spec:
+  remote:
+    mirror: $TUF_URL
+    root: |
+      $BASE64_TUF_ROOT
+EOF
+
+----
+
+=== Create ClusterImagePolicy
+
+First, set the variables for the OIDC issuer and subject. The subject is the email address of the Keycloak user you want to allow to sign images.
+
+----
+export FULCIO_URL="$(oc -n trusted-artifact-signer get fulcio -o jsonpath='{.items[0].status.url}')"
+export REKOR_URL="$(oc -n trusted-artifact-signer get rekor -o jsonpath='{.items[0].status.url}')"
+export TRUST_ROOT_RESOURCE="trust-root"
+export KEYCLOAK_HOST=$(oc get route -l app=keycloak -n keycloak-system -o jsonpath='{.items[0].spec.host}')
+export OIDC_ISSUER_URL=https://$KEYCLOAK_HOST/realms/trusted-artifact-signer
+export OIDC_SUBJECT="admin@demo.com"
+----
+
+The following ClusterImagePolicy allows any image signed by the Keycloak user `admin@demo.com`:
+
+----
+cat <<EOF | oc apply -f -
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: cluster-image-policy
+spec:
+  images:
+    - glob: "**"
+  authorities:
+    - keyless:
+        url: $FULCIO_URL
+        trustRootRef: $TRUST_ROOT_RESOURCE
+        identities:
+          - issuer: $OIDC_ISSUER_URL
+            subject: $OIDC_SUBJECT
+      ctlog:
+        url: $REKOR_URL
+        trustRootRef: $TRUST_ROOT_RESOURCE
+      rfc3161timestamp:
+        trustRootRef: $TRUST_ROOT_RESOURCE
+EOF
+----
+
+=== Create a Project and label it for policy enforcement
+
+----
+oc new-project policy-testing
+oc label namespace policy-testing "policy.rhtas.com/include=true"
+----
+
+Deploy an example pod with a signed image:
+
+----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: signed-image-sleep
+  namespace: policy-testing
+  labels:
+    app: signed-image-sleep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: signed-image-sleep
+  template:
+    metadata:
+      labels:
+        app: signed-image-sleep
+    spec:
+      containers:
+      - name: sleep
+        image: $IMAGE_TO_TEST
+        imagePullPolicy: Always
+        command:
+        - /bin/sh
+        - -c
+        - sleep 3600
+        resources:
+          limits:
+            cpu: 1
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
 ----

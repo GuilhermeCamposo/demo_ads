@@ -4,7 +4,7 @@
 
 Before testing Cosign, you need a Keycloak user. The playbook configures a `trusted-artifact-signer` realm with the `admin` user. The password is `password`. You can create new users if you want.
 
-* Configure your shell environment for doing container image signing and verifying
+* Configure your shell environment for container image signing and verifying
 
 ----
 export TUF_URL=$(oc get tuf -o jsonpath='{.items[0].status.url}' -n trusted-artifact-signer)
@@ -45,7 +45,7 @@ podman push ttl.sh/rhtas/test-image:1h
 cosign sign -y ttl.sh/rhtas/test-image:1h
 ----
 
-For real registry integration, like Quay.io. Use:
+* For real registry integration, like Quay.io, use:
 
 ----
 cosign sign -y \
@@ -68,12 +68,19 @@ cosign verify --certificate-identity=admin@demo.com ttl.sh/rhtas/test-image:1h
 
 === Create Trust Root
 
+* Start by defining the values of the required configuration:
+
+----
 export TUF_URL="$(oc -n trusted-artifact-signer get tuf -o jsonpath='{.items[0].status.url}')"
 export BASE64_TUF_ROOT="$(curl -fsSL "$TUF_URL/root.json" | base64 -w0)"
 export FULCIO_URL="$(oc -n trusted-artifact-signer get fulcio -o jsonpath='{.items[0].status.url}')"
 export CTLOG_URL="http://ctlog.trusted-artifact-signer.svc.cluster.local"
 export REKOR_URL="$(oc -n trusted-artifact-signer get rekor -o jsonpath='{.items[0].status.url}')"
 export TSA_URL="$(oc -n trusted-artifact-signer get timestampAuthorities -o jsonpath='{.items[0].status.url}')"
+
+----
+
+* Create the TrustRoot resource in the `policy-controller-operator` namespace:
 
 ----
 
@@ -92,6 +99,21 @@ spec:
 EOF
 
 ----
+
+[NOTE]
+====
+If you are using a self-signed certificate for the cluster ingress, you need to add the certificate to the TrustRoot resource. You can do this by adding the following lines to the spec section of the TrustRoot resource:
+
+  spec:
+    policy-controller:
+      ...
+      webhook:
+        registryCaBundle:
+          name: CONFIGMAP_NAME
+          key: CA_BUNDLE_KEY
+
+====
+
 
 === Create ClusterImagePolicy
 

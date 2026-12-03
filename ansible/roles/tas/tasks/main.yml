@@ -48,6 +48,10 @@
     state: present
     namespace: 'trusted-artifact-signer'
     resource_definition: "{{ lookup('template', 'securesign.yml.j2') }}"
-
+  register: tas_securesign
+  until: not (tas_securesign.failed | bool)
+  retries: 10
+  delay: 30
+    
 - name: Policy Controller
   ansible.builtin.include_tasks: policy-controller.yml

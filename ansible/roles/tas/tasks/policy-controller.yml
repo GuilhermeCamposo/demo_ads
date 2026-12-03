@@ -34,4 +34,8 @@
     validate_certs: false
     state: present
     namespace: policy-controller-operator
-    resource_definition: "{{ lookup('file', 'policy-controller.yml') }}"    
+    resource_definition: "{{ lookup('file', 'policy-controller.yml') }}"
+  register: tas_pc
+  until: not (tas_pc.failed | bool)
+  retries: 10
+  delay: 30    
